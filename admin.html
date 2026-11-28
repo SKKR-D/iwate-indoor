@@ -21,6 +21,9 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray);color:var(--te
 .header h1 small{display:block;font-size:.7rem;font-weight:500;opacity:.8}
 .header-btns{display:flex;gap:8px}
 .hbtn{background:rgba(255,255,255,.15);color:var(--white);border:none;padding:8px 12px;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit}
+.hportal{display:inline-flex;align-items:center;background:#2f6fd6;color:#fff;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:6px;font-size:.8rem;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.hportal:hover{background:#2a62bf}
+.header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabs{max-width:1100px;margin:16px auto 0;padding:0 20px;display:flex;gap:6px;flex-wrap:wrap}
 .tab{padding:10px 16px;border-radius:8px 8px 0 0;background:#e3e3dc;border:none;font-family:inherit;font-size:.85rem;font-weight:700;color:var(--text-light);cursor:pointer}
 .tab.active{background:var(--white);color:var(--main)}
@@ -203,9 +206,12 @@ tr.locked td{background:#f4f4f4;color:#777}
 <header class="header">
   <div class="header-inner">
     <h1><small>岩手県中学生ソフトテニス連盟</small><span id="hdTitle">県インドア大会</span>　管理画面</h1>
-    <div class="header-btns" id="hdBtns" style="display:none">
-      <button class="hbtn" onclick="reload()">↻ 再読み込み</button>
-      <button class="hbtn" onclick="logout()">ログアウト</button>
+    <div class="header-right">
+      <a class="hportal" href="staff.html" onclick="return portalBack()">← 運営ポータルに戻る</a>
+      <div class="header-btns" id="hdBtns" style="display:none">
+        <button class="hbtn" onclick="reload()">↻ 再読み込み</button>
+        <button class="hbtn" onclick="logout()">ログアウト</button>
+      </div>
     </div>
   </div>
 </header>
@@ -2290,6 +2296,12 @@ function senkoImport() {
   if (dup.length) h += '<br><span class="ng">名簿に２回出てくる人：' + esc(dup.join('、')) + '</span>';
   document.getElementById('skImp').innerHTML = h;
   senkoRender();
+}
+
+/* 運営ポータルへ戻る（３次選考会の保存していない選考があるときは確かめる） */
+function portalBack() {
+  if (typeof SKDIRTY !== 'undefined' && SKDIRTY) return confirm('３次選考会に保存していない変更があります。運営ポータルに戻ると、変更は消えます。よろしいですか？');
+  return true;
 }
 
 /* ========== 初期化 ========== */
