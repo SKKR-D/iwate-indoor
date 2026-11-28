@@ -459,26 +459,26 @@ tr.locked td{background:#f4f4f4;color:#777}
       </div>
       <div class="notice-st" id="skSt">読み込んでいます…</div>
 
-      <h3>１　選考名簿の読み込み（名簿がなければ、２でチェックを入れるだけでも進められます）</h3>
-      <div class="muted">ExcelまたはCSVのファイルを選ぶか、Excelの表をコピーして下の枠に貼り付け、「名簿からチェックを入れる」を押します。列は「男女・氏名・所属」です（１行目が見出しでもかまいません）。名簿にある男女の区分は、チェックを付け直します。</div>
-      <div class="row" style="margin-top:8px"><input type="file" id="skFile" accept=".xlsx,.csv,.txt" onchange="senkoFile(this)"></div>
-      <textarea id="skPaste" placeholder="男子　佐藤　翔　さくら中学校（Excelからコピーして貼り付け）"></textarea>
-      <div class="row" style="margin-top:6px"><button class="btn btn-main btn-sm" onclick="senkoImport()">名簿からチェックを入れる</button></div>
-      <div class="notice-st" id="skImp"></div>
-
-      <h3>２　選考（チェックを入れた選手が出場者）</h3>
+      <h3>１　選考（チェックを入れた選手が出場者）</h3>
       <div class="muted">登録団体は、選手の所属から自動で照らし合わせます。赤い「選んでください」は照らし合わせられなかった選手です。一覧から登録団体を選んでください。</div>
       <div class="sk-cols" id="skCols"></div>
-      <div class="row" style="margin-top:10px"><button class="btn btn-main" onclick="senkoSave()">選考を保存</button><span id="skDirty"></span></div>
+      <div class="muted" style="margin-top:8px">男子と女子は、それぞれの表の下のボタンで別々に保存します。保存すると、その男女の選考だけが保存し直され、もう一方の保存済みの選考はそのまま残ります（男子と女子を別の端末で作業してもかまいません）。</div>
 
-      <h3>３　送り先とメール</h3>
+      <h3>２　名簿で確認（二重チェック）</h3>
+      <div class="muted">男子・女子とも選考を保存したら、選考の名簿（ExcelまたはCSV）を選ぶか、Excelの表をコピーして下の枠に貼り付け、「名簿と照らし合わせる」を押します。列は「男女・氏名・所属」です（１行目が見出しでもかまいません）。チェックは変えずに、保存した選考と名簿が合っているかだけを確かめます。<b>男子・女子とも名簿と一致するまで、テスト送信と送信は押せません。</b></div>
+      <div class="row" style="margin-top:8px"><input type="file" id="skFile" accept=".xlsx,.csv,.txt" onchange="senkoFile(this)"></div>
+      <textarea id="skPaste" placeholder="男子　佐藤　翔　さくら中学校（Excelからコピーして貼り付け）"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn btn-main btn-sm" onclick="senkoImport()">名簿と照らし合わせる</button></div>
+      <div class="notice-st" id="skImp"></div>
+
+      <h3>３　送り先とメール（テスト送信 → 送信）</h3>
       <div id="skGroups"></div>
       <h3>メールの文面（例：<span id="skPrevName"></span>）</h3>
       <pre id="skPrev"></pre>
       <div class="row">
         <span class="muted">テストの送り先</span>
         <input type="text" id="skTo" placeholder="自分のメールアドレス" style="padding:8px 10px;border:2px solid #ddd;border-radius:8px;font-size:.88rem;width:260px">
-        <button class="btn btn-out btn-sm" onclick="senkoTest()">テスト送信（１通）</button>
+        <button class="btn btn-out btn-sm" id="skTestBtn" onclick="senkoTest()">テスト送信（１通）</button>
       </div>
       <div class="row"><button class="btn btn-main" id="skSendBtn" onclick="senkoSend()">未送信の団体に送信</button><span class="muted" id="skSendInfo"></span></div>
     </section>
@@ -1972,11 +1972,30 @@ var SK = null;        /* adminSenkoLoad の結果 */
 var SKSEL = {};       /* 選んだ選手 key → 登録団体 mkey（'' は未決定） */
 var SKP = {};         /* key → 選手 */
 var SKM = {};         /* mkey → 登録団体 */
-var SKDIRTY = false;
+var SKDIRTY = { MI: false, WI: false };  /* 男女別の「保存していない変更」 */
+function skAnyDirty() { return !!(SKDIRTY.MI || SKDIRTY.WI); }
+var SKVER = { MI: '', WI: '' };  /* 名簿と一致したときの、保存済み選考の中身（変わったら照らし合わせ直し） */
+var SKVMSG = '';
+/* 保存済みの選考の中身（区分ごと） */
+function skSavedSig(div) {
+  var a = [], i;
+  if (!SK) return '';
+  for (i = 0; i < SK.saved.length; i++) if (SKP[SK.saved[i].key] && SKP[SK.saved[i].key].div === div) a.push(SK.saved[i].key + '=' + SKP[SK.saved[i].key].name);
+  a.sort();
+  return a.join('|');
+}
+function skVerified() {
+  var d;
+  for (d = 0; d < SK_DIVS.length; d++) if (!SKVER[SK_DIVS[d]] || SKVER[SK_DIVS[d]] !== skSavedSig(SK_DIVS[d])) return false;
+  return true;
+}
 var SK_DIVS = ['MI', 'WI'];
 var SK_NEED = 24;
 
-function senkoLoad() {
+function senkoLoad(keep) {
+  /* keep：保存していない変更を残す区分（もう一方の男女を保存したあとの読み込み直しで消さない） */
+  var stash = {}, k;
+  if (keep && SKDIRTY[keep]) for (k in SKSEL) if (SKSEL.hasOwnProperty(k) && SKP[k] && SKP[k].div === keep) stash[k] = SKSEL[k];
   document.getElementById('skSt').textContent = '読み込んでいます…';
   return api({ action: 'adminSenkoLoad' }).then(function (r) {
     SK = r;
@@ -1988,7 +2007,13 @@ function senkoLoad() {
     }
     for (i = 0; i < r.master.length; i++) SKM[r.master[i].key] = r.master[i];
     for (i = 0; i < r.saved.length; i++) if (SKP[r.saved[i].key]) SKSEL[r.saved[i].key] = SKM[r.saved[i].mkey] ? r.saved[i].mkey : (SKP[r.saved[i].key].auto || '');
-    SKDIRTY = false;
+    var kd = keep && SKDIRTY[keep];
+    SKDIRTY = { MI: false, WI: false };
+    if (kd) {
+      for (k in SKSEL) if (SKSEL.hasOwnProperty(k) && SKP[k] && SKP[k].div === keep) delete SKSEL[k];
+      for (k in stash) if (stash.hasOwnProperty(k) && SKP[k]) SKSEL[k] = stash[k];
+      SKDIRTY[keep] = true;
+    }
     var to = document.getElementById('skTo');
     if (!to.value) { try { to.value = localStorage.getItem('iw_notice_to') || r.me || ''; } catch (e) { to.value = r.me || ''; } }
     senkoRender();
@@ -1997,7 +2022,7 @@ function senkoLoad() {
 
 function senkoRefreshMaster() {
   var btn = document.getElementById('skMasterBtn');
-  if (SKDIRTY && !confirm('保存していない選考の変更があります。名簿を更新すると、変更は消えます。よろしいですか？')) return;
+  if (skAnyDirty() && !confirm('保存していない選考の変更があります。名簿を更新すると、変更は消えます。よろしいですか？')) return;
   btn.disabled = true;
   btn.textContent = '取り込み中...';
   api({ action: 'adminRefreshMaster' }).then(function (r) {
@@ -2106,10 +2131,11 @@ function senkoRender() {
         '<td>' + esc(p.slot || '') + '</td><td>' + esc(p.name) + (p.chg ? '<span class="sub">インドア大会では ' + esc(p.chg) + ' に変更</span>' : '') + '</td><td>' + esc(p.grade) + '</td><td>' + esc(p.team) + '</td><td>' + cell + '</td></tr>';
     }
     cols += '<div><h4>' + esc(divName(div)) + '<span class="cnt' + (n === SK_NEED ? '' : ' ng') + '">' + n + '／' + ps.length + '名' + (n === SK_NEED ? '' : '（' + skN(SK_NEED) + '名の予定）') + '</span></h4>' +
-      (ps.length ? '<div class="scroll"><table class="sk-tbl"><thead><tr><th></th><th>番号</th><th>氏名</th><th>学年</th><th>所属</th><th>登録団体</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted">個人戦の出場者がまだありません。</div>') + '</div>';
+      (ps.length ? '<div class="scroll"><table class="sk-tbl"><thead><tr><th></th><th>番号</th><th>氏名</th><th>学年</th><th>所属</th><th>登録団体</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted">個人戦の出場者がまだありません。</div>') +
+      (ps.length ? '<div class="row" style="margin-top:8px"><button class="btn btn-main btn-sm" onclick="senkoSave(\'' + div + '\')">' + (g === '男' ? '男子' : '女子') + 'の選考を保存</button>' +
+        (SKDIRTY[div] ? '<span class="sk-dirty">保存していない変更があります</span>' : '<span class="muted">保存済み</span>') + '</div>' : '') + '</div>';
   }
   document.getElementById('skCols').innerHTML = cols;
-  document.getElementById('skDirty').innerHTML = SKDIRTY ? '<span class="sk-dirty">保存していない変更があります。送る前に「選考を保存」を押してください。</span>' : '';
 
   /* 送り先 */
   var gs = skGroups(), gh = '', k, gg, st, unsent = 0;
@@ -2136,38 +2162,46 @@ function senkoRender() {
   document.getElementById('skPrevName').textContent = ex.name;
   document.getElementById('skPrev').textContent = '件名：' + r.subject + '\n添付：' + (r.attach.files.length ? r.attach.files.map(function (f) { return f.name; }).join('、') : '（なし）') + '\n\n' + skMailText(ex, r.sign);
 
-  var ok = !SKDIRTY && !gs.bad.length && !gs.noMail.length && gs.order.length > 0 && !r.attach.error;
+  var ok = !skAnyDirty() && skVerified() && !gs.bad.length && !gs.noMail.length && gs.order.length > 0 && !r.attach.error;
   var btn = document.getElementById('skSendBtn');
   btn.disabled = !ok || !unsent;
   btn.textContent = '未送信の団体に送信（' + skN(unsent) + '通）';
-  document.getElementById('skSendInfo').textContent = SKDIRTY ? '先に「選考を保存」を押してください。' : (r.attach.error ? '添付のPDFを確かめてください。' : '');
+  document.getElementById('skSendInfo').textContent = skAnyDirty() ? '先に、保存していない男子・女子の選考を保存してください。' : (!skVerified() ? '先に、２の「名簿と照らし合わせる」で男子・女子とも一致を確かめてください。' : (r.attach.error ? '添付のPDFを確かめてください。' : ''));
+  var tb = document.getElementById('skTestBtn');
+  if (tb) tb.disabled = !ok;
+  var imp = document.getElementById('skImp');
+  var stale = false, sd;
+  for (sd = 0; sd < SK_DIVS.length; sd++) if (SKVER[SK_DIVS[sd]] && SKVER[SK_DIVS[sd]] !== skSavedSig(SK_DIVS[sd])) stale = true;
+  if (imp) imp.innerHTML = stale ? '<span class="ng">照らし合わせた後に選考が変わりました。もう一度「名簿と照らし合わせる」を押してください。</span>' : SKVMSG;
 }
 
 function senkoCheck(key, on) {
   if (on) SKSEL[key] = SKP[key] ? (SKP[key].auto || '') : '';
   else delete SKSEL[key];
-  SKDIRTY = true;
+  if (SKP[key]) SKDIRTY[SKP[key].div] = true;
   senkoRender();
 }
 function senkoSetTeam(key, mk) {
   if (!SKSEL.hasOwnProperty(key)) return;
   SKSEL[key] = mk;
-  SKDIRTY = true;
+  if (SKP[key]) SKDIRTY[SKP[key].div] = true;
   senkoRender();
 }
 
-function senkoSave() {
-  var sel = [], k;
-  for (k in SKSEL) if (SKSEL.hasOwnProperty(k)) sel.push({ key: k, mkey: SKSEL[k] || '' });
+/* 男子・女子それぞれの保存（その区分だけを保存し直す。もう一方の保存済みの選考と、保存していない変更はそのまま） */
+function senkoSave(div) {
+  var sel = [], k, other = div === 'MI' ? 'WI' : 'MI';
+  for (k in SKSEL) if (SKSEL.hasOwnProperty(k) && SKP[k] && SKP[k].div === div) sel.push({ key: k, mkey: SKSEL[k] || '' });
   toast('保存しています…');
-  api({ action: 'adminSenkoSave', sel: sel }).then(function (r) {
-    toast('選考を保存しました（' + skN(r.count) + '名）');
-    return senkoLoad();
+  api({ action: 'adminSenkoSave', div: div, sel: sel }).then(function (r) {
+    toast(divName(div) + 'の選考を保存しました（' + skN(r.count) + '名）');
+    return senkoLoad(other);
   }).catch(function (err) { toast('保存できませんでした：' + err.message, true); });
 }
 
 function senkoTest() {
-  if (SKDIRTY) { toast('先に「選考を保存」を押してください', true); return; }
+  if (skAnyDirty()) { toast('先に、保存していない男子・女子の選考を保存してください', true); return; }
+  if (!skVerified()) { toast('先に、名簿と照らし合わせて男子・女子とも一致を確かめてください', true); return; }
   var to = document.getElementById('skTo').value.replace(/^\s+|\s+$/g, '');
   if (!to) { toast('テストの送り先メールアドレスを入れてください', true); return; }
   try { localStorage.setItem('iw_notice_to', to); } catch (e) {}
@@ -2178,7 +2212,8 @@ function senkoTest() {
 }
 
 function senkoSend() {
-  if (SKDIRTY) { toast('先に「選考を保存」を押してください', true); return; }
+  if (skAnyDirty()) { toast('先に、保存していない男子・女子の選考を保存してください', true); return; }
+  if (!skVerified()) { toast('先に、名簿と照らし合わせて男子・女子とも一致を確かめてください', true); return; }
   var gs = skGroups(), n = 0, i;
   for (i = 0; i < gs.order.length; i++) if (!SK.sent[gs.order[i]]) n++;
   if (!n) { toast('未送信の団体はありません'); return; }
@@ -2191,7 +2226,8 @@ function senkoSend() {
 }
 
 function senkoResend(mk) {
-  if (SKDIRTY) { toast('先に「選考を保存」を押してください', true); return; }
+  if (skAnyDirty()) { toast('先に、保存していない男子・女子の選考を保存してください', true); return; }
+  if (!skVerified()) { toast('先に、名簿と照らし合わせて男子・女子とも一致を確かめてください', true); return; }
   var m = SKM[mk];
   if (!confirm((m ? m.name : '') + 'の代表者に、もう一度メールを送ります。よろしいですか？')) return;
   toast('送信中…');
@@ -2234,8 +2270,10 @@ function senkoFile(input) {
 }
 
 /* 名簿の読み込み：枠の内容から、該当する選手にチェックを入れる */
+/* 名簿と照らし合わせる：チェックは変えず、保存した選考と名簿を男女別に比べる */
 function senkoImport() {
   if (!SK) { toast('読み込みが終わってから押してください', true); return; }
+  if (skAnyDirty()) { toast('先に、保存していない男子・女子の選考を保存してください', true); return; }
   var text = document.getElementById('skPaste').value;
   var lines = text.split(/\r\n|\r|\n/), rows = [], i, cells;
   for (i = 0; i < lines.length; i++) {
@@ -2265,6 +2303,7 @@ function senkoImport() {
     g = cg >= 0 ? String(r[cg] || '') : '';
     g = /女/.test(g) ? 'WI' : /男/.test(g) ? 'MI' : '';
     tm = ct >= 0 ? (r[ct] || '') : '';
+    if (g) gens[g] = true;
     cand = [];
     for (d = 0; d < SK_DIVS.length; d++) {
       if (g && SK_DIVS[d] !== g) continue;
@@ -2278,29 +2317,45 @@ function senkoImport() {
       gens[cand[0].div] = true;
       cnt[cand[0].div]++;
     } else {
-      miss.push(nm + (tm ? '（' + tm + '）' : '') + (cand.length > 1 ? '：同じ名前が２人以上います' : '：個人戦の出場者にいません'));
+      miss.push({ g: g, t: nm + (tm ? '（' + tm + '）' : '') + (cand.length > 1 ? '（同じ名前が２人以上）' : '') });
     }
   }
-  /* 名簿にある区分は付け直す */
+  /* 男女別に、保存した選考と比べる */
+  var h = '', okAll = true, saved = {}, dn, lack, extra, missD, x;
+  for (i = 0; i < SK.saved.length; i++) saved[SK.saved[i].key] = true;
   for (d = 0; d < SK_DIVS.length; d++) {
-    if (!gens[SK_DIVS[d]]) continue;
-    ps = SK.divs[SK_DIVS[d]] || [];
+    dn = SK_DIVS[d];
+    ps = SK.divs[dn] || [];
+    lack = []; extra = []; missD = [];
     for (k = 0; k < ps.length; k++) {
-      if (hits[ps[k].key]) { if (!SKSEL.hasOwnProperty(ps[k].key)) SKSEL[ps[k].key] = ps[k].auto || ''; }
-      else delete SKSEL[ps[k].key];
+      if (saved[ps[k].key] && !hits[ps[k].key]) lack.push(ps[k].name + '（' + ps[k].team + '）');
+      if (!saved[ps[k].key] && hits[ps[k].key]) extra.push(ps[k].name + '（' + ps[k].team + '）');
+    }
+    for (k = 0; k < miss.length; k++) if (!miss[k].g || miss[k].g === dn) missD.push(miss[k].t);
+    var nSaved = 0;
+    for (k = 0; k < ps.length; k++) if (saved[ps[k].key]) nSaved++;
+    var ok = gens[dn] && !lack.length && !extra.length && !missD.length && !dup.length && nSaved > 0;
+    SKVER[dn] = ok ? skSavedSig(dn) : '';
+    if (!ok) okAll = false;
+    h += (h ? '<br>' : '') + '<b>' + esc(divName(dn)) + '</b>　';
+    if (ok) h += '<span class="ok">✓ 名簿と一致（' + skN(nSaved) + '名）</span>';
+    else {
+      h += '<span class="ng">一致しません</span>（保存した選考 ' + skN(nSaved) + '名・名簿 ' + skN(cnt[dn]) + '名）';
+      if (!gens[dn]) h += '<br>　<span class="ng">名簿に' + (dn === 'MI' ? '男子' : '女子') + 'がいません</span>';
+      if (lack.length) h += '<br>　<span class="ng">チェックしたが名簿にいない：' + esc(lack.join('、')) + '</span>';
+      if (extra.length) h += '<br>　<span class="ng">名簿にいるがチェックしていない：' + esc(extra.join('、')) + '</span>';
+      if (missD.length) h += '<br>　<span class="ng">名簿にいるが個人戦の出場者にいない：' + esc(missD.join('／')) + '</span>';
     }
   }
-  SKDIRTY = true;
-  var h = '名簿から、男子 ' + skN(cnt.MI) + '名・女子 ' + skN(cnt.WI) + '名にチェックを入れました。内容を確かめて「選考を保存」を押してください。';
-  if (miss.length) h += '<br><span class="ng">照らし合わせられなかった人（' + skN(miss.length) + '名）：' + esc(miss.join('／')) + '</span>';
   if (dup.length) h += '<br><span class="ng">名簿に２回出てくる人：' + esc(dup.join('、')) + '</span>';
-  document.getElementById('skImp').innerHTML = h;
+  h += '<br>' + (okAll ? '男子・女子とも一致しました。３のテスト送信に進めます。' : '違いがあるときは、１でチェックを直して保存し、もう一度照らし合わせてください（名簿の字の違いなら、名簿を直してください）。');
+  SKVMSG = h;
   senkoRender();
 }
 
 /* 運営ポータルへ戻る（３次選考会の保存していない選考があるときは確かめる） */
 function portalBack() {
-  if (typeof SKDIRTY !== 'undefined' && SKDIRTY) return confirm('３次選考会に保存していない変更があります。運営ポータルに戻ると、変更は消えます。よろしいですか？');
+  if (typeof skAnyDirty === 'function' && skAnyDirty()) return confirm('３次選考会に保存していない変更があります。運営ポータルに戻ると、変更は消えます。よろしいですか？');
   return true;
 }
 
