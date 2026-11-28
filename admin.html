@@ -2103,7 +2103,7 @@ function senkoRender() {
         cell = mk && SKM[mk] ? '<span class="sub">' + esc(skMLabel(SKM[mk])) + '</span>' : '<span class="sub">（照らし合わせられません）</span>';
       }
       rows += '<tr class="' + (on ? 'on' : '') + '"><td><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="senkoCheck(\'' + esc(p.key) + '\', this.checked)"></td>' +
-        '<td>' + esc(p.slot || '') + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.grade) + '</td><td>' + esc(p.team) + '</td><td>' + cell + '</td></tr>';
+        '<td>' + esc(p.slot || '') + '</td><td>' + esc(p.name) + (p.chg ? '<span class="sub">インドア大会では ' + esc(p.chg) + ' に変更</span>' : '') + '</td><td>' + esc(p.grade) + '</td><td>' + esc(p.team) + '</td><td>' + cell + '</td></tr>';
     }
     cols += '<div><h4>' + esc(divName(div)) + '<span class="cnt' + (n === SK_NEED ? '' : ' ng') + '">' + n + '／' + ps.length + '名' + (n === SK_NEED ? '' : '（' + skN(SK_NEED) + '名の予定）') + '</span></h4>' +
       (ps.length ? '<div class="scroll"><table class="sk-tbl"><thead><tr><th></th><th>番号</th><th>氏名</th><th>学年</th><th>所属</th><th>登録団体</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted">個人戦の出場者がまだありません。</div>') + '</div>';
