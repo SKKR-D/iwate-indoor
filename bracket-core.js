@@ -498,6 +498,12 @@ function indivPage(d) {
       var fw = Math.min(270, fsch.length * 24);
       g.text(440, yy, fsch, { size: 13, spread: fw });
       g.text(446 + fw, yy, '）', { size: 13 });
+      /* 報告集：優勝の横に注記（優勝回数など。d.winNote があるときだけ） */
+      if (i === 0 && d.winNote) {
+        var nx = 466 + fw, nn = 0, k2;
+        for (k2 = 0; k2 < d.winNote.length; k2++) nn += d.winNote.charCodeAt(k2) < 256 ? 0.55 : 1;
+        g.text(nx, yy, d.winNote, { size: Math.min(12, Math.max(8, (742 - nx) / Math.max(1, nn))), color: RED });
+      }
     }
     g.hr(70, 740, yy + 11, 0.8);
   }
