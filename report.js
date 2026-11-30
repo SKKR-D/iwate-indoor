@@ -1,8 +1,10 @@
 /* ============================================================
    報告集（大会後に役員へ配る冊子）
    - 団体戦の結果（詳細）：トーナメントの山の、チームとチームの間の行に各対戦の３マッチを書く
-   - 入賞者の写真（記録写真の「00_報道・HP掲載用」から６枚）
+   - 入賞者の写真（記録写真の「00_報道・HP掲載用」から10枚。男子・女子で１ページずつ）
    - 優勝の横の注記（優勝回数など）
+   - 大会の様子（記録写真の「報告集_大会の様子」に入れた写真。男子・女子４枚ずつ）
+   - 数字で見る大会・大会のまとめ（まとめの文章は設定シートの「報告集のまとめ」）
    program.html から使う。ES5
    ============================================================ */
 
@@ -172,51 +174,206 @@ function rpTeamSvg(d, note) {
   return '<svg class="rs-svg" viewBox="0 17 210 263" xmlns="http://www.w3.org/2000/svg">' + s.o.join('') + '</svg>';
 }
 
-/* ---- 入賞者の写真（６枚） ---- */
-var RP_PHOTO_WANT = [['MI', '入賞ペア'], ['WI', '入賞ペア'], ['MT', '優勝'], ['MT', '準優勝'], ['WT', '優勝'], ['WT', '準優勝']];
-var RP_PHOTOS = null;      /* { 'MI:入賞ペア': { mime, b64 } } */
+/* ---- 入賞者の写真（10枚）：男子・女子で１ページずつ。個人戦の入賞者１枚と、団体戦の優勝・準優勝・第３位２チームの４枚 ---- */
+var RP_PHOTO_WANT = [['MI', '入賞ペア'], ['MT', '優勝'], ['MT', '準優勝'], ['MT', '3位1'], ['MT', '3位2'],
+  ['WI', '入賞ペア'], ['WT', '優勝'], ['WT', '準優勝'], ['WT', '3位1'], ['WT', '3位2']];
+var RP_PHOTOS = null;      /* { 'MI:入賞ペア': { mime, b64, name } } */
 var RP_PHOTO_MSG = '';
 function rpLoadPhotos() {
   if (RP_PHOTOS || RP_PHOTO_MSG === 'loading') return;
   var pw = staffPw();
-  if (!pw) { RP_PHOTO_MSG = '役員・係員としてログインすると、写真が入ります。'; return; }
+  if (!pw) { RP_PHOTO_MSG = RP_SNAP_MSG = '役員・係員としてログインすると、写真が入ります。'; return; }
   RP_PHOTO_MSG = 'loading';
   postJson({ action: 'photoPress', pw: pw, want: RP_PHOTO_WANT }).then(function (r) {
     if (r.status !== 'ok') throw new Error(r.message || '写真を読み込めませんでした');
     RP_PHOTOS = {};
-    var i;
-    for (i = 0; i < (r.photos || []).length; i++) RP_PHOTOS[r.photos[i].code + ':' + r.photos[i].slot] = r.photos[i];
+    var i, p, seen = {};
+    for (i = 0; i < (r.photos || []).length; i++) {
+      p = r.photos[i];
+      /* 第３位の２枚が同じ写真になったときは、２枚目を出さない */
+      if (seen[p.code + ':' + p.name]) continue;
+      seen[p.code + ':' + p.name] = true;
+      RP_PHOTOS[p.code + ':' + p.slot] = p;
+    }
     RP_PHOTO_MSG = '';
-    var el = document.getElementById('photos');
-    if (el) el.outerHTML = photosPage();
+    rpRedrawPhotos();
   }).catch(function (err) {
     RP_PHOTO_MSG = '写真を読み込めませんでした（' + err.message + '）';
-    var el = document.getElementById('photos');
-    if (el) el.outerHTML = photosPage();
-  });
+    rpRedrawPhotos();
+  }).then(rpLoadSnaps);
 }
-/* 入賞チーム名（写真の見出し用） */
-function rpPlace(code, which) {
-  var d = DIV[code], i, f = null;
-  if (!d) return '';
-  for (i = 0; i < d.matches.length; i++) if (d.matches[i].id === code + '-F') f = d.matches[i];
-  if (!f || f.state !== '終了' || !f.winner) return '';
-  var t = which === '優勝' ? (f.winner === 'L' ? f.left : f.right) : (f.winner === 'L' ? f.right : f.left);
-  return t ? (t.full || t.label) : '';
+function rpRedrawPhotos() { rpRedraw('photos', photosPage()); }
+function rpRedraw(grp, html) {
+  var secs = document.querySelectorAll('.pg[data-grp="' + grp + '"]');
+  if (!secs.length) return;
+  secs[0].insertAdjacentHTML('beforebegin', html);
+  var i;
+  for (i = 0; i < secs.length; i++) secs[i].parentNode.removeChild(secs[i]);
+}
+function rpMatch(code, id) {
+  var d = DIV[code], i;
+  if (!d) return null;
+  for (i = 0; i < d.matches.length; i++) if (d.matches[i].id === code + '-' + id) return d.matches[i];
+  return null;
+}
+/* 優勝・準優勝・第３位（２つ）の順に、勝ち上がりから入賞者を出す */
+function rpPodium(code) {
+  var f = rpMatch(code, 'F');
+  return [placeOf(f, 'win'), placeOf(f, 'lose'), placeOf(rpMatch(code, 'SF-1'), 'lose'), placeOf(rpMatch(code, 'SF-2'), 'lose')];
+}
+function rpTeamName(t) { return t ? (t.full || t.label || '') : ''; }
+/* 写真のファイル名（男子団体戦_3位_チーム名.jpg）からチーム名を取り出す */
+function rpNameFromFile(ph) {
+  var m = ph && /^[^_]+_[^_]+_(.+?)(\.[a-z]+)?$/i.exec(ph.name || '');
+  return m ? m[1] : '';
+}
+function rpPhotoBox(code, slot) {
+  var ph = RP_PHOTOS && RP_PHOTOS[code + ':' + slot];
+  if (ph) return '<div class="ph-img"><img src="data:' + (ph.mime || 'image/jpeg') + ';base64,' + ph.b64 + '" alt=""></div>';
+  return '<div class="ph-img"><span>' + rpEsc(RP_PHOTO_MSG === 'loading' ? '写真を読み込んでいます…' : (RP_PHOTO_MSG || '写真がありません')) + '</span></div>';
+}
+function rpIndivBlock(code) {
+  var pd = rpPodium(code);
+  var labels = ['優勝', '準優勝', '第３位', '第３位'];
+  var h = '<div class="ph-band">' + rpEsc(NAME[code]) + '</div><div class="ph-ind"><figure class="ph-cell">' + rpPhotoBox(code, '入賞ペア') + '</figure><dl class="ph-list">';
+  var i, w, sch;
+  for (i = 0; i < 4; i++) {
+    w = pd[i];
+    sch = w ? (fullSchool(w) || schoolText(w)) : '';
+    h += '<div class="' + (i === 0 ? 'win' : '') + '"><dt>' + labels[i] + '</dt><dd>' +
+      (w ? '<b>' + rpEsc(w.names && w.names.length ? w.names.join('・') : w.label) + '</b>' + (sch ? '<small>（' + rpEsc(sch) + '）</small>' : '') : '') + '</dd></div>';
+  }
+  return h + '</dl></div>';
+}
+function rpTeamBlock(code) {
+  var pd = rpPodium(code);
+  var thirds = [rpTeamName(pd[2]), rpTeamName(pd[3])];
+  var cells = [['優勝', '優勝', rpTeamName(pd[0])], ['準優勝', '準優勝', rpTeamName(pd[1])], ['3位1', '第３位', ''], ['3位2', '第３位', '']];
+  /* 第３位の写真は、ファイル名のチーム名で見出しをつける（写真がなければ勝ち上がりの順） */
+  var used = {}, i, j, nm;
+  for (i = 2; i < 4; i++) {
+    nm = rpNameFromFile(RP_PHOTOS && RP_PHOTOS[code + ':' + cells[i][0]]);
+    for (j = 0; j < 2 && nm; j++) if (!used[j] && thirds[j] && (thirds[j] === nm || thirds[j].indexOf(nm) >= 0 || nm.indexOf(thirds[j]) >= 0)) { used[j] = true; nm = thirds[j]; break; }
+    cells[i][2] = nm;
+  }
+  for (i = 2; i < 4; i++) if (!cells[i][2]) for (j = 0; j < 2; j++) if (!used[j] && thirds[j]) { used[j] = true; cells[i][2] = thirds[j]; break; }
+  var h = '<div class="ph-band">' + rpEsc(NAME[code]) + '</div><div class="ph-grid">';
+  for (i = 0; i < 4; i++) {
+    h += '<figure class="ph-cell' + (i === 0 ? ' win' : '') + '">' + rpPhotoBox(code, cells[i][0]) +
+      '<figcaption><span>' + cells[i][1] + '</span>' + rpEsc(cells[i][2]) + '</figcaption></figure>';
+  }
+  return h + '</div>';
 }
 function photosPage() {
-  var h = '<div class="ph-grid">', i, c, slot, ph, cap;
-  for (i = 0; i < RP_PHOTO_WANT.length; i++) {
-    c = RP_PHOTO_WANT[i][0];
-    slot = RP_PHOTO_WANT[i][1];
-    ph = RP_PHOTOS && RP_PHOTOS[c + ':' + slot];
-    cap = NAME[c] + '　' + (slot === '入賞ペア' ? '入賞者' : slot + '　' + rpPlace(c, slot));
-    h += '<figure class="ph-cell"><div class="ph-img">' + (ph ? '<img src="data:' + (ph.mime || 'image/jpeg') + ';base64,' + ph.b64 + '" alt="">' : '<span>' + (RP_PHOTO_MSG === 'loading' ? '写真を読み込んでいます…' : (RP_PHOTO_MSG || '写真がありません')) + '</span>') + '</div>' +
-      '<figcaption>' + rpEsc(cap) + '</figcaption></figure>';
-  }
-  h += '</div>';
-  return pg('photos', '入賞者の写真', h);
+  return pg('photos', '入賞者の写真', rpIndivBlock('MI') + rpTeamBlock('MT')) +
+    '<section class="pg" data-grp="photos">' + rpIndivBlock('WI') + rpTeamBlock('WT') + '</section>';
 }
+/* ---- 大会の様子（写真８枚）：記録写真の「報告集_大会の様子」。ファイル名の頭（男子／女子）で分け、撮った順に並べる ---- */
+var RP_SNAPS = null;
+var RP_SNAP_MSG = '';
+function rpLoadSnaps() {
+  if (RP_SNAPS || RP_SNAP_MSG === 'loading') return;
+  var pw = staffPw();
+  if (!pw) { RP_SNAP_MSG = '役員・係員としてログインすると、写真が入ります。'; return; }
+  RP_SNAP_MSG = 'loading';
+  rpRedraw('scenes', scenesPage());
+  return postJson({ action: 'photoSnaps', pw: pw }).then(function (r) {
+    if (r.status !== 'ok') throw new Error(r.message || '写真を読み込めませんでした');
+    RP_SNAPS = r.photos || [];
+    RP_SNAP_MSG = '';
+    rpRedraw('scenes', scenesPage());
+  }).catch(function (err) {
+    RP_SNAP_MSG = '写真を読み込めませんでした（' + err.message + '）';
+    rpRedraw('scenes', scenesPage());
+  });
+}
+var RP_SCENE_WORD = { '競技': '試合の様子' };
+/* ファイル名（男子個人戦_開会式_1128-0856_0015.jpg）から見出しと撮った時刻を取り出す */
+function rpSnapInfo(name) {
+  var a = String(name || '').replace(/\.[a-z]+.*$/i, '').split('_');
+  var t = /(\d{4}-\d{4})/.exec(name || '');
+  return { sex: a[0].indexOf('女子') === 0 ? '女' : a[0].indexOf('男子') === 0 ? '男' : '',
+    cap: a[0] + (a[1] ? '　' + (RP_SCENE_WORD[a[1]] || a[1]) : ''), at: t ? t[1] : String(name || '') };
+}
+function scenesPage() {
+  var by = { '男': [], '女': [] }, i, f, inf, h = '';
+  for (i = 0; i < (RP_SNAPS || []).length; i++) {
+    f = RP_SNAPS[i];
+    inf = rpSnapInfo(f.name);
+    if (by[inf.sex]) by[inf.sex].push({ f: f, inf: inf });
+  }
+  var order = [['男', '男子'], ['女', '女子']], k, list, j;
+  for (k = 0; k < 2; k++) {
+    list = by[order[k][0]];
+    list.sort(function (x, y) { return x.inf.at < y.inf.at ? -1 : x.inf.at > y.inf.at ? 1 : 0; });
+    h += '<div class="ph-band">' + order[k][1] + '</div><div class="sc-grid">';
+    for (j = 0; j < 4; j++) {
+      f = list[j];
+      h += '<figure class="ph-cell"><div class="ph-img">' + (f ? '<img src="data:' + (f.f.mime || 'image/jpeg') + ';base64,' + f.f.b64 + '" alt="">' :
+        '<span>' + rpEsc(RP_SNAP_MSG === 'loading' ? '写真を読み込んでいます…' : (RP_SNAP_MSG || '写真がありません')) + '</span>') + '</div>' +
+        '<figcaption>' + (f ? rpEsc(f.inf.cap) : '') + '</figcaption></figure>';
+    }
+    h += '</div>';
+  }
+  return pg('scenes', '大会の様子', h);
+}
+
+/* ---- 数字で見る大会・大会のまとめ ---- */
+function rpCount(code) {
+  var d = DIV[code], o = { done: 0, bye: 0, first: '', last: '' }, i, m;
+  if (!d) return o;
+  for (i = 0; i < d.matches.length; i++) {
+    m = d.matches[i];
+    if (m.state !== '終了') continue;
+    if (m.note === '不戦勝') { o.bye++; continue; }
+    o.done++;
+    if (m.start && (!o.first || m.start < o.first)) o.first = m.start;
+    if (m.end && (!o.last || m.end > o.last)) o.last = m.end;
+  }
+  return o;
+}
+function rpHm(t) { return String(t || '').replace(/^0(\d)/, '$1'); }
+function summaryPage() {
+  var codes = ['MI', 'WI', 'MT', 'WT'];
+  var rows = { entry: [], players: [], clubs: [], games: [], time: [], changes: [] };
+  var total = 0, i, j, c, n, set, list, ct;
+  for (i = 0; i < codes.length; i++) {
+    c = codes[i];
+    set = {};
+    if (c === 'MI' || c === 'WI') {
+      list = (P.pairs && P.pairs[c]) || [];
+      for (j = 0; j < list.length; j++) { if (list[j].a.team) set[list[j].a.team] = 1; if (list[j].b.team) set[list[j].b.team] = 1; }
+      rows.entry.push(list.length + 'ペア');
+      n = list.length * 2;
+      rows.clubs.push(Object.keys(set).length + 'チーム');
+    } else {
+      list = ((P.teams && P.teams[c]) || []).filter(function (t) { return t.applied; });
+      n = 0;
+      for (j = 0; j < list.length; j++) { n += list[j].players.filter(function (p) { return !p.vacant; }).length; if (list[j].district) set[list[j].district] = 1; }
+      rows.entry.push(list.length + 'チーム');
+      rows.clubs.push(Object.keys(set).length + '地区');
+    }
+    total += n;
+    rows.players.push(n + '名');
+    ct = rpCount(c);
+    rows.games.push(ct.done + '試合' + (ct.bye ? '<small>ほかに不戦勝 ' + ct.bye + '</small>' : ''));
+    rows.time.push(ct.first ? rpHm(ct.first) + '〜' + rpHm(ct.last) : '');
+    rows.changes.push(((P.changes || []).filter(function (x) { return x.div === c; }).length) + '件');
+  }
+  var head = '<tr><th></th>' + codes.map(function (x) { return '<th>' + rpEsc(NAME[x]) + '</th>'; }).join('') + '</tr>';
+  var line = function (label, a) { return '<tr><th>' + label + '</th>' + a.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>'; };
+  var dates = [P.info.indivDate, P.info.indivDate, P.info.teamDate, P.info.teamDate].map(function (v) { return rpEsc(String(v || '').replace(/^令和\d+年/, '')); });
+  var venues = [P.info.venueM, P.info.venueW, P.info.venueM, P.info.venueW].map(rpEsc);
+  var h = '<div class="ph-band">数字で見る大会</div><table class="sm-t"><thead>' + head + '</thead><tbody>' +
+    line('日程', dates) + line('会場', venues) + line('出場', rows.entry) + line('選手', rows.players) +
+    line('所属・地区', rows.clubs.map(function (v, k) { return v + '<small>' + (k < 2 ? '（選手の所属チーム数）' : '（出場チームの地区数）') + '</small>'; })) +
+    line('試合数', rows.games) + line('競技時間', rows.time) + line('選手変更', rows.changes) + '</tbody></table>' +
+    '<p class="sm-total">出場した選手　計 ' + total + '名（個人戦・団体戦の延べ人数）</p>';
+  var memo = String(P.reportSummary || '').replace(/^\s+|\s+$/g, '');
+  h += '<div class="ph-band">大会のまとめ</div>' + (memo ? '<div class="sm-box">' + rpEsc(memo) + '</div>' : '<div class="sm-box sm-lines">' + new Array(14).join('<i></i>') + '</div>');
+  return pg('summary', '数字で見る大会・大会のまとめ', h);
+}
+
 function teamResultPage(code) {
   var d = DIV[code];
   return pg('rs-' + code, titleOf('rs-' + code), d && d.matches.length ? '<div class="rs">' + rpTeamSvg(d, reportNote(code)) + '</div>' : '<div class="wait">結果がまだありません。</div>', d ? esc(d.date || '') + '　' + esc(d.venue || '') : '');
