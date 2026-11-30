@@ -147,6 +147,16 @@ ol.ind ol.ind{margin-top:1px}
 .ct-note{font-size:.8rem;color:#333;margin-top:12px}
 /* 目次・メモ・裏表紙（印刷用） */
 .print-only{display:none}
+/* ---- 報告集 ---- */
+#mReport{display:none}
+body.st-staff #mReport{display:inline-block}
+.rs-svg{width:100%;height:auto;display:block}
+.ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.ph-cell{margin:0}
+.ph-img{aspect-ratio:4/3;background:#eef1ee;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
+.ph-img img{width:100%;height:100%;object-fit:contain;display:block}
+.ph-img span{font-size:.8rem;color:var(--muted)}
+.ph-cell figcaption{font-size:.82rem;font-weight:700;color:var(--deep);margin-top:4px;line-height:1.4}
 .tc-g{margin-top:12px}
 .tc-g h4{font-size:.72rem;font-weight:700;color:var(--gold);letter-spacing:.2em;border-bottom:1px solid var(--line);padding-bottom:2px;margin-bottom:2px}
 .tc-r{display:flex;align-items:baseline;gap:8px;padding:5px 0 5px 2px;font-size:.95rem}
@@ -285,6 +295,9 @@ table.prog2 td{padding:4px 5px;border:1px solid #d6ded8;vertical-align:top}
   .tc-r .n{font-size:10.5pt}
   .tc-foot{font-size:8.2pt;margin-top:8mm}
   .memo-l{height:243mm}
+  .ph-grid{gap:5mm 5mm}
+  .ph-img{border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ph-cell figcaption{font-size:9pt;margin-top:1.2mm}
   .prc-note+.memo-l{height:128mm}
   /* 余白を残しすぎないように、内容の決まっているページは行間を広げてページを埋める */
   .ofg{margin-bottom:2mm}
@@ -383,6 +396,7 @@ table.prog2 td{padding:4px 5px;border:1px solid #d6ded8;vertical-align:top}
     <div class="ctrl">
       <button id="mLive" onclick="setMode(false)">結果入り</button>
       <button id="mBlank" onclick="setMode(true)">白紙（記入用）</button>
+      <button id="mReport" onclick="setMode(false, true)">報告集</button>
       <button onclick="pdfAll()">📥 全ページPDF</button>
     </div>
   </div>
@@ -399,6 +413,7 @@ table.prog2 td{padding:4px 5px;border:1px solid #d6ded8;vertical-align:top}
 
 <script src="preview.js"></script>
 <script src="bracket-core.js"></script>
+<script src="report.js"></script>
 <style id="pageCss"></style>
 <script>
 var BR_CROP = 72;   /* 組合せの図の上の大会名・期日・場所は描かない（ページの見出しに出す） */
@@ -407,6 +422,7 @@ var GAS_URL = 'https://script.google.com/macros/s/AKfycbxYHQcJ6BqAOKWWa_n1368nOi
 /* ================ */
 var params = new URLSearchParams(location.search);
 var BLANK_MODE = params.get('mode') === 'blank';
+var REPORT = params.get('mode') === 'report';   /* 報告集（大会後に役員へ配る冊子）。役員・係員のときだけ */
 var P = null, DIV = {};
 var CODES = ['MI', 'WI', 'MT', 'WT'];
 var NAME = { MI: '男子個人戦', WI: '女子個人戦', MT: '男子団体戦', WT: '女子団体戦' };
@@ -517,7 +533,8 @@ var TITLES = {
   'br-MI': '男子個人戦 組合せ', 'br-WI': '女子個人戦 組合せ', 'pr-MI': '男子個人戦 進行表', 'pr-WI': '女子個人戦 進行表',
   'br-MT': '男子団体戦 組合せ', 'br-WT': '女子団体戦 組合せ', 'pr-MT': '男子団体戦 進行表', 'pr-WT': '女子団体戦 進行表',
   pairs: '個人戦 選手名簿', 'tm-MT': '男子団体戦 選手名簿', 'tm-WT': '女子団体戦 選手名簿', changes: '選手変更一覧', history: '栄光の記録',
-  toc: '目次', memo: '練習割り当て・メモ', back: '裏表紙'
+  toc: '目次', memo: '練習割り当て・メモ', back: '裏表紙',
+  'rs-MT': '男子団体戦 結果', 'rs-WT': '女子団体戦 結果', photos: '入賞者の写真'
 };
 var GAME_I = ['br-MI', 'pr-MI', 'br-WI', 'pr-WI'];
 var GAME_T = ['br-MT', 'pr-MT', 'br-WT', 'pr-WT'];
@@ -530,15 +547,19 @@ var ORDER = {
   pre: ['cover', 'toc'].concat(INFO, GAME_I, GAME_T, ['history', 'memo', 'back']),
   full: ['cover', 'toc', 'officials'].concat(INFO, ['pairs'], GAME_I, ['tm-MT', 'tm-WT'], GAME_T, ['history', 'memo', 'back']),
   after: ['br-MI', 'br-WI', 'br-MT', 'br-WT', 'history', 'back'],
-  staff: ['cover', 'toc', 'officials'].concat(INFO, ['pairs'], GAME_I, ['tm-MT', 'tm-WT'], GAME_T, ['changes', 'history', 'memo', 'back'])
+  staff: ['cover', 'toc', 'officials'].concat(INFO, ['pairs'], GAME_I, ['tm-MT', 'tm-WT'], GAME_T, ['changes', 'history', 'memo', 'back']),
+  /* 報告集（20ページ・中綴じ）：進行表を抜き、団体戦は結果（詳細）、メモのページは入賞者の写真 */
+  report: ['cover', 'toc', 'officials'].concat(INFO, ['pairs', 'br-MI', 'br-WI', 'tm-MT', 'tm-WT', 'rs-MT', 'rs-WT', 'history', 'photos', 'back'])
 };
 /* 白紙（記入用）では選手変更一覧を出さない（非公開。冊子の事前印刷は白紙で行う） */
 function sectionsNow() {
+  if (REPORT && STAGE === 'staff') return ORDER.report;
   var l = ORDER[STAGE] || ORDER.staff;
   return BLANK_MODE ? l.filter(function (x) { return x !== 'changes'; }) : l;
 }
+function isReport() { return REPORT && STAGE === 'staff'; }
 function titleOf(id) {
-  if (STAGE === 'after' && id.indexOf('br-') === 0) return NAME[id.slice(3)] + ' 結果';
+  if ((STAGE === 'after' || isReport()) && id.indexOf('br-') === 0) return NAME[id.slice(3)] + ' 結果';
   return TITLES[id];
 }
 
@@ -555,7 +576,8 @@ function pg(id, title, body, sub) {
 
 /* ---- 見出しの英字（冊子の章見出しの上に小さく出す） ---- */
 var EN = { toc: 'CONTENTS', officials: 'OFFICIALS', youkou: 'TOURNAMENT OUTLINE', dress: 'DRESS CODE', counter: 'SCORE COUNTER', notes: 'RULES AND NOTES',
-  br: 'DRAW', pr: 'ORDER OF PLAY', pairs: 'PLAYERS', tm: 'TEAM ROSTER', changes: 'CHANGES', history: 'HALL OF FAME', memo: 'PRACTICE / MEMO' };
+  br: 'DRAW', pr: 'ORDER OF PLAY', pairs: 'PLAYERS', tm: 'TEAM ROSTER', changes: 'CHANGES', history: 'HALL OF FAME', memo: 'PRACTICE / MEMO',
+  rs: 'RESULTS', photos: 'PHOTOGRAPHS' };
 function enOf(id) { return EN[id] || EN[id.slice(0, 2)] || ''; }
 
 /* ---- 大会要項（２ページ） ---- */
@@ -688,8 +710,8 @@ function counterPage() {
 var TOC_GROUPS = [
   ['大会について', ['officials', 'youkou', 'notes', 'dress', 'counter']],
   ['個人戦', ['pairs', 'br-MI', 'pr-MI', 'br-WI', 'pr-WI']],
-  ['団体戦', ['tm-MT', 'tm-WT', 'br-MT', 'pr-MT', 'br-WT', 'pr-WT']],
-  ['記録', ['history', 'memo']]
+  ['団体戦', ['tm-MT', 'tm-WT', 'br-MT', 'pr-MT', 'br-WT', 'pr-WT', 'rs-MT', 'rs-WT']],
+  ['記録', ['history', 'memo', 'photos']]
 ];
 function tocPage() {
   var list = sectionsNow();
@@ -869,7 +891,7 @@ function coverPage() {
     '<feFuncR type="gamma" exponent="0.65"/><feFuncG type="gamma" exponent="0.65"/><feFuncB type="gamma" exponent="0.65"/></feComponentTransfer></filter></svg>' +
     '<div class="cv-hero"><img class="cv-ph" src="doc/cover-photo.jpg" alt="高橋偲選手"><div class="cv-shade"></div>' +
     (no ? '<div class="cv-no"><span>第</span><b>' + no + '</b><span>回</span></div>' : '') +
-    '<div class="cv-lbl"><small>PROGRAM</small><b>大会プログラム</b></div>' +
+    '<div class="cv-lbl"><small>' + (isReport() ? 'REPORT' : 'PROGRAM') + '</small><b>' + (isReport() ? '報告集' : '大会プログラム') + '</b></div>' +
     '<div class="cv-who"><div class="k">COVER</div><div class="pn">高橋　偲<small>選手</small></div>' +
     '<div>どんぐり北広島ソフトテニスクラブ</div>' +
     '<div>第80回全日本ソフトテニス大会</div><div class="ach">優勝（２連覇）</div>' +
@@ -934,7 +956,7 @@ function pdfOne(id) {
 function pdfAll() { showPdfTip(false); }
 function showPdfTip(one) {
   var el = document.getElementById('pdfTip');
-  el.querySelector('.pt-what').textContent = one ? 'このページ' : '全ページ' + (STAGE === 'full' || STAGE === 'staff' ? '（' + (BLANK_MODE ? '白紙' : '結果入り') + '）' : '');
+  el.querySelector('.pt-what').textContent = one ? 'このページ' : isReport() ? '報告集の全ページ' : '全ページ' + (STAGE === 'full' || STAGE === 'staff' ? '（' + (BLANK_MODE ? '白紙' : '結果入り') + '）' : '');
   el.hidden = false;
 }
 function closePdfTip() {
@@ -977,6 +999,8 @@ function notesPage() {
 
 function bracketPage(code) {
   var d = dataFor(code);
+  /* 報告集：個人戦の優勝の横に注記（優勝回数など） */
+  if (isReport() && code.charAt(1) === 'I' && reportNote(code)) { d = JSON.parse(JSON.stringify(d)); d.winNote = reportNote(code); }
   var body = d.matches.length ? '<div class="br">' + (code.charAt(1) === 'T' ? teamPage(d) : indivPage(d)) + '</div>' : '<div class="wait">' + NAME[code] + 'の組合せは、11月24日（火）に掲載します。</div>';
   return pg('br-' + code, titleOf('br-' + code), body, d.matches.length ? esc(d.date || '') + '　' + esc(d.venue || '') : '');
 }
@@ -1171,6 +1195,8 @@ function makeSection(id) {
   if (id.indexOf('br-') === 0) return bracketPage(c);
   if (id.indexOf('pr-') === 0) return progressPage(c);
   if (id.indexOf('tm-') === 0) return teamsPage(c);
+  if (id.indexOf('rs-') === 0) return teamResultPage(c);
+  if (id === 'photos') return photosPage();
   return '';
 }
 
@@ -1181,6 +1207,7 @@ function render() {
   var list = sectionsNow();
   var h = '';
   var i;
+  if (isReport()) rpLoadPhotos();
   for (i = 0; i < list.length; i++) h += makeSection(list[i]);
   document.getElementById('book').innerHTML = h;
   document.body.classList.toggle('blank-mode', !!BLANK_MODE);
@@ -1194,6 +1221,7 @@ function render() {
   var t = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2) + ' 時点。';
   var msg = STAGE === 'pre' ? '大会前の公開です（大会役員・選手名簿は ' + (P.from || '大会当日') + ' から）。'
     : STAGE === 'after' ? '大会は終了しました。結果と栄光の記録を載せています。'
+    : isReport() ? '報告集の表示です（役員用・20ページ）。進行表を抜き、団体戦は結果（詳細）、最後に入賞者の写真が入ります。'
     : (BLANK_MODE ? '白紙（記入用）の表示です。結果・選手変更は入りません。' : '結果入りの表示です（1分ごとに自動更新）。');
   document.getElementById('status').innerHTML = esc(msg + '　' + t + '「📥 全ページPDF」で、今の表示のまま全ページを1つのPDFにできます。') +
     (STAGE === 'staff' ? '　<b>役員・係員の表示</b>' : '　<a href="#" onclick="showLogin();return false">役員・係員の方</a>');
@@ -1207,15 +1235,18 @@ function renderToc() {
   document.getElementById('toc').innerHTML = h;
 }
 
-function setMode(blank) {
-  BLANK_MODE = blank;
-  document.getElementById('mLive').className = blank ? '' : 'on';
+function setMode(blank, report) {
+  BLANK_MODE = !!blank;
+  REPORT = !blank && !!report;
+  document.getElementById('mLive').className = !blank && !REPORT ? 'on' : '';
   document.getElementById('mBlank').className = blank ? 'on' : '';
-  try { history.replaceState(null, '', (blank ? '?mode=blank' : location.pathname) + (PREVIEW ? (blank ? '&' : '?') + 'preview=1' : '')); } catch (e) {}
+  document.getElementById('mReport').className = REPORT ? 'on' : '';
+  var q = blank ? '?mode=blank' : REPORT ? '?mode=report' : '';
+  try { history.replaceState(null, '', (q || location.pathname) + (PREVIEW ? (q ? '&' : '?') + 'preview=1' : '')); } catch (e) {}
   if (P) { renderToc(); render(); }
 }
 
-setMode(BLANK_MODE);
+setMode(BLANK_MODE, REPORT);
 load();
 setInterval(function () { if (!BLANK_MODE && document.visibilityState === 'visible' && !document.getElementById('lkPw')) load(); }, 60000);
 </script>
