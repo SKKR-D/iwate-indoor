@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>次年度への改善案　意見の受付</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#1a4a2e;--soft:#e8f0ea;--line:#c9d5cc;--muted:#5f6f64;--red:#b3261e;--amber:#8a5a00;--bg:#f5f7f5}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:#1d2620;line-height:1.7;font-size:16px}
+header{background:var(--deep);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:1.05rem;line-height:1.5}
+header p{margin:2px 0 0;font-size:.82rem;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:14px 12px 120px}
+.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.note{font-size:.88rem;color:var(--muted)}
+.err{background:#fdecea;border:1px solid #f3b8b2;color:var(--red);border-radius:8px;padding:10px 12px;margin:0 0 14px;white-space:pre-wrap}
+.ok{background:#e6f4ea;border:1px solid #9fd0ae;color:#14532d;border-radius:8px;padding:10px 12px;margin:0 0 14px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.names button,.st button{font:inherit;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:10px 6px;cursor:pointer}
+.names button.on{border-color:var(--deep);background:var(--deep);color:#fff;font-weight:700}
+.item{background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 0 14px;overflow:hidden}
+.item h2{margin:0;font-size:1rem;background:var(--soft);color:var(--deep);padding:10px 14px}
+.item .in{padding:10px 14px 14px}
+.item h3{font-size:.8rem;margin:10px 0 2px;color:var(--muted);letter-spacing:.05em}
+.item h3:first-child{margin-top:0}
+.item ul{margin:0;padding-left:1.2em}
+.item li{margin:2px 0}
+.view{background:#fff8e6;border-left:4px solid #d9a400;padding:6px 10px;border-radius:0 6px 6px 0}
+.view h3{color:var(--amber)!important;margin-top:0!important}
+.ask{border-top:1px dashed var(--line);margin-top:12px;padding-top:12px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st button{font-weight:700}
+.st button.on[data-v="賛成"]{background:#14532d;border-color:#14532d;color:#fff}
+.st button.on[data-v="直せば賛成"]{background:#8a5a00;border-color:#8a5a00;color:#fff}
+.st button.on[data-v="反対"]{background:var(--red);border-color:var(--red);color:#fff}
+textarea{width:100%;font:inherit;font-size:.95rem;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-height:72px;margin-top:8px;resize:vertical}
+textarea.need{border-color:#e0a000;background:#fffbea}
+.lbl{font-size:.82rem;color:var(--muted);margin-top:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.bar .wrap{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar .cnt{flex:1;font-size:.85rem;color:var(--muted)}
+.btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:11px 18px;background:var(--deep);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sub{background:#fff;color:var(--deep);border:1.5px solid var(--deep)}
+input[type=password],input[type=text]{font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{flex:1;min-width:180px}
+/* 集計 */
+.tag{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;padding:1px 10px;margin-left:6px;vertical-align:middle}
+.tag.fix{background:#e6f4ea;color:#14532d}
+.tag.chk{background:#fdecea;color:var(--red)}
+.tag.wait{background:#eef1ef;color:var(--muted)}
+.cnts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.cnts span{font-size:.82rem;border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:#fff}
+.ans{border-top:1px solid #eef1ef;padding:6px 0;font-size:.92rem}
+.ans b{display:inline-block;min-width:6.5em}
+.ans .s{font-weight:700;margin-right:6px}
+.ans .s.v1{color:#14532d}.ans .s.v2{color:#8a5a00}.ans .s.v3{color:var(--red)}
+.ans p{margin:2px 0 0 0;white-space:pre-wrap}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;font-size:.9rem}
+.tabs{display:flex;gap:6px;margin:0 0 10px}
+.tabs button{font:inherit;font-size:.88rem;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1 id="hd">次年度への改善案　意見の受付</h1><p id="hdSub">岩手県中学生ソフトテニス連盟</p></header>
+<main id="main"><div class="box note">読み込んでいます…</div></main>
+<div class="bar hide" id="bar"><div class="wrap"><span class="cnt" id="cnt"></span><button class="btn" id="send" onclick="send()">送信する</button></div></div>
+
+<script>
+/* ================ 次年度への改善案　意見の受付（ES5）
+   iken.html?k=合言葉 … コアメンバーが答える（名前を選んで、項目ごとに賛成／直せば賛成／反対）
+   iken.html?admin=1 … 委員長が集計を見る（管理パスワード）
+   項目の中身と合言葉はGAS側にある（このファイルには書かない） */
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbxYHQcJ6BqAOKWWa_n1368nOitIVPfNC3SOPYk58-Lm3UtCPIT6slKdcVz0C9SvpCJJ/exec';
+var params = new URLSearchParams(location.search);
+var KEY = params.get('k') || '';
+var ADMIN = params.get('admin') === '1';
+var D = null;          /* 読み込んだ項目など */
+var NAME = '';
+var ANS = {};          /* { 項目id: { stance, reason } } */
+var SENT_AT = '';
+var WD = ['日', '月', '火', '水', '木', '金', '土'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+/* 数字：１桁は全角、２桁以上は半角 */
+function zn(n) { n = String(n); return n.length === 1 ? String.fromCharCode(n.charCodeAt(0) + 0xFEE0) : n; }
+function postJson(body) {
+  return fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); });
+}
+function fmtDeadline(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(s || ''));
+  if (!m) return String(s || '');
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return zn(+m[2]) + '月' + zn(+m[3]) + '日（' + WD[d.getDay()] + '）' + (+m[4]) + ':' + m[5];
+}
+function list(a) {
+  if (!a || !a.length) return '';
+  return '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+}
+function itemHead(it) {
+  var h = '';
+  if (it.issue && it.issue.length) h += '<h3>課題</h3>' + list(it.issue);
+  if (it.plan && it.plan.length) h += '<h3>改善案</h3>' + list(it.plan);
+  if (it.view && it.view.length) h += '<div class="view"><h3>' + (it.id === 'p99' ? 'お願い' : '競技委員長の考え') + '</h3>' + list(it.view) + '</div>';
+  return h;
+}
+function fail(msg) { $('main').innerHTML = '<div class="err">' + esc(msg) + '</div>'; $('bar').classList.add('hide'); }
+
+/* ---------------- 答える人 ---------------- */
+function draftKey() { return 'iken:' + KEY + ':' + NAME; }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(ANS)); } catch (e) { /* 保存できない環境 */ } }
+function loadDraft() { try { return JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { return null; } }
+
+function startAnswer() {
+  if (!KEY) { fail('このページは、LINEで届いたリンクから開いてください。'); return; }
+  postJson({ action: 'ikenLoad', k: KEY }).then(function (r) {
+    if (r.status !== 'ok') throw new Error(r.message || '読み込めませんでした');
+    D = r;
+    $('hd').textContent = r.title + '　意見の受付';
+    drawAnswer();
+  }).catch(function (e) { fail('読み込めませんでした（' + e.message + '）'); });
+}
+function drawAnswer(msg) {
+  var h = msg || '';
+  h += '<div class="box"><b>締切：' + esc(fmtDeadline(D.deadline)) + '</b>' + (D.open ? '' : '<div class="err" style="margin:8px 0 0">締切を過ぎたため、受付を終了しました。</div>') +
+    '<div class="note">項目ごとに「賛成／直せば賛成／反対」を選んでください。賛成以外を選んだときは、理由を書いてください。締切までは、何度でも送り直せます（最後に送ったものが残ります）。</div></div>';
+  h += '<div class="box"><b>お名前を選んでください</b><div class="names">' + D.members.map(function (n) {
+    return '<button type="button" class="' + (n === NAME ? 'on' : '') + '" onclick="pickName(\'' + esc(n) + '\')">' + esc(n) + '</button>';
+  }).join('') + '</div></div>';
+  if (NAME) {
+    if (SENT_AT) h += '<div class="ok">' + esc(NAME) + 'さんの回答は ' + esc(SENT_AT.slice(5, 16).replace('-', '/')) + ' に受け付けています。直すときは、下で直して送り直してください。</div>';
+    h += D.items.map(itemCard).join('');
+  }
+  $('main').innerHTML = h;
+  $('bar').classList.toggle('hide', !NAME || !D.open);
+  count();
+}
+function itemCard(it) {
+  var a = ANS[it.id] || {};
+  var h = '<section class="item" id="it-' + it.id + '"><h2>' + esc(it.title) + '</h2><div class="in">' + itemHead(it) + '<div class="ask">';
+  if (it.mode === 'free') {
+    h += '<div class="lbl">' + (it.optional ? 'ご意見（あれば）' : 'ご意見（経費を出す案など、あれば書いてください）') + '</div>';
+  } else {
+    h += '<div class="st">' + D.stances.map(function (s) {
+      return '<button type="button" data-v="' + esc(s) + '" class="' + (a.stance === s ? 'on' : '') + '" onclick="pickStance(\'' + it.id + '\',\'' + esc(s) + '\')"' + (D.open ? '' : ' disabled') + '>' + esc(s) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="lbl">' + (a.stance && a.stance !== '賛成' ? '理由（必ず書いてください）' : '理由・ひとこと（賛成なら書かなくてもかまいません）') + '</div>';
+  }
+  h += '<textarea id="tx-' + it.id + '" class="' + (a.stance && a.stance !== '賛成' && !(a.reason || '').trim() ? 'need' : '') + '" oninput="typed(\'' + it.id + '\')"' + (D.open ? '' : ' readonly') + '>' + esc(a.reason || '') + '</textarea>';
+  return h + '</div></div></section>';
+}
+function pickName(n) {
+  if (NAME === n) return;
+  NAME = n; ANS = {}; SENT_AT = '';
+  $('main').insertAdjacentHTML('afterbegin', '<div class="box note">' + esc(n) + 'さんの回答を確かめています…</div>');
+  postJson({ action: 'ikenLoad', k: KEY, name: n }).then(function (r) {
+    if (r.status !== 'ok') throw new Error(r.message || '読み込めませんでした');
+    D = r;
+    var mine = r.mine || {}, k, last = '';
+    for (k in mine) if (mine.hasOwnProperty(k)) { ANS[k] = { stance: mine[k].stance, reason: mine[k].reason }; if (mine[k].at > last) last = mine[k].at; }
+    SENT_AT = last;
+    /* 送っていない書きかけがあれば、それを優先して戻す */
+    var dr = loadDraft();
+    if (dr && (!last || dr._t > last)) { ANS = dr; }
+    drawAnswer();
+  }).catch(function (e) { fail('読み込めませんでした（' + e.message + '）'); });
+}
+function pickStance(id, s) {
+  if (!ANS[id]) ANS[id] = {};
+  ANS[id].stance = s;
+  stamp();
+  var y = window.scrollY;
+  var card = $('it-' + id);
+  var it = D.items.filter(function (x) { return x.id === id; })[0];
+  card.outerHTML = itemCard(it);
+  window.scrollTo(0, y);
+  count();
+}
+function typed(id) {
+  if (!ANS[id]) ANS[id] = {};
+  var t = $('tx-' + id);
+  ANS[id].reason = t.value;
+  t.classList.toggle('need', !!(ANS[id].stance && ANS[id].stance !== '賛成' && !t.value.trim()));
+  stamp();
+  count();
+}
+function stamp() {
+  var d = new Date();
+  ANS._t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+  saveDraft();
+}
+function missing() {
+  var out = [];
+  D.items.forEach(function (it) {
+    if (it.mode === 'free') return;
+    var a = ANS[it.id] || {};
+    if (!a.stance) out.push({ it: it, why: '立場を選んでください' });
+    else if (a.stance !== '賛成' && !(a.reason || '').trim()) out.push({ it: it, why: '理由を書いてください' });
+  });
+  return out;
+}
+function count() {
+  if (!D || !NAME) return;
+  var n = D.items.filter(function (it) { return it.mode !== 'free'; }).length;
+  var m = missing().length;
+  $('cnt').textContent = m ? ('あと ' + m + ' 項目（全 ' + n + ' 項目）') : '全項目に答えました';
+}
+function send() {
+  var mis = missing();
+  if (mis.length) {
+    var el = $('it-' + mis[0].it.id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('cnt').textContent = '「' + mis[0].it.title + '」：' + mis[0].why;
+    return;
+  }
+  var b = $('send');
+  b.disabled = true; b.textContent = '送信中…';
+  var body = {};
+  D.items.forEach(function (it) { var a = ANS[it.id] || {}; body[it.id] = { stance: a.stance || '', reason: a.reason || '' }; });
+  postJson({ action: 'ikenSave', k: KEY, name: NAME, answers: body }).then(function (r) {
+    if (r.status !== 'ok') throw new Error(r.message || '送れませんでした');
+    SENT_AT = r.at;
+    try { localStorage.removeItem(draftKey()); } catch (e) { /* なし */ }
+    window.scrollTo(0, 0);
+    drawAnswer('<div class="ok"><b>送信しました。ありがとうございました。</b><br>締切までは、このページを開けば直して送り直せます。</div>');
+  }).catch(function (e) {
+    $('cnt').textContent = '送れませんでした（' + e.message + '）';
+  }).then(function () { b.disabled = false; b.textContent = '送信する'; });
+}
+
+/* ---------------- 委員長（集計） ---------------- */
+var PW = '';
+var VIEW = 'all';
+function startAdmin() {
+  $('hd').textContent = '次年度への改善案　意見の集計';
+  $('main').innerHTML = '<div class="box"><b>管理パスワード</b><div class="row" style="margin-top:6px"><input type="password" id="pw" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')adminLogin()"><button class="btn" onclick="adminLogin()">開く</button></div><div id="pwMsg" class="note"></div></div>';
+}
+function adminLogin() {
+  PW = $('pw').value;
+  $('pwMsg').textContent = '確かめています…';
+  adminLoad();
+}
+function adminLoad(extra) {
+  var body = { action: extra ? 'adminIkenSet' : 'adminIken', pw: PW };
+  var k;
+  if (extra) for (k in extra) if (extra.hasOwnProperty(k)) body[k] = extra[k];
+  return postJson(body).then(function (r) {
+    if (r.status !== 'ok') throw new Error(r.message || '読み込めませんでした');
+    D = r;
+    drawAdmin();
+  }).catch(function (e) {
+    if ($('pwMsg')) $('pwMsg').textContent = e.message; else alertBox(e.message);
+  });
+}
+function alertBox(m) { var el = $('admMsg'); if (el) { el.className = 'err'; el.textContent = m; } }
+function itemStatus(it) {
+  if (it.mode === 'free') return 'free';
+  var n = 0, ok = 0, i, a;
+  for (i = 0; i < D.members.length; i++) {
+    a = (D.answers[D.members[i]] || {})[it.id];
+    if (a && a.stance) { n++; if (a.stance === '賛成') ok++; }
+  }
+  if (n > ok) return 'chk';
+  if (n === D.members.length) return 'fix';
+  return 'wait';
+}
+function drawAdmin() {
+  var url = location.origin + location.pathname + '?k=' + D.key;
+  var h = '<div id="admMsg"></div>';
+  h += '<div class="box"><b>LINEで送るリンク</b><div class="row" style="margin-top:6px"><input type="text" id="url" readonly value="' + esc(url) + '"><button class="btn sub" onclick="copyUrl()">コピー</button></div>' +
+    '<div class="note">このリンクを知っている人だけが開けます。管理パスワードは含まれていません。</div></div>';
+  h += '<div class="box"><b>締切</b>　' + esc(fmtDeadline(D.deadline)) + '　' + (D.open ? '<span class="tag fix">受付中</span>' : '<span class="tag wait">受付終了</span>') +
+    '<div class="row" style="margin-top:6px"><input type="text" id="dl" value="' + esc(D.deadline) + '"><button class="btn sub" onclick="adminLoad({deadline:$(\'dl\').value})">締切を変える</button>' +
+    '<button class="btn sub" onclick="adminLoad({closed:' + (D.closed ? 'false' : 'true') + '})">' + (D.closed ? '受付を再開' : '今すぐ受付を止める') + '</button></div></div>';
+  /* 回答状況 */
+  var done = 0;
+  h += '<div class="box"><b>回答状況</b><div class="who" style="margin-top:6px">' + D.members.map(function (n) {
+    var a = D.answers[n], last = '', k;
+    if (a) for (k in a) if (a.hasOwnProperty(k) && a[k].at > last) last = a[k].at;
+    if (last) done++;
+    return '<div>' + (last ? '✓ ' : '― ') + esc(n) + (last ? ' <span class="note">' + esc(last.slice(5, 16).replace('-', '/')) + '</span>' : '') + '</div>';
+  }).join('') + '</div><div class="note" style="margin-top:4px">' + done + '／' + D.members.length + '名が回答</div></div>';
+  /* 項目ごと */
+  var chk = D.items.filter(function (it) { return itemStatus(it) === 'chk'; }).length;
+  h += '<div class="tabs"><button class="' + (VIEW === 'all' ? 'on' : '') + '" onclick="VIEW=\'all\';drawAdmin()">すべての項目</button><button class="' + (VIEW === 'chk' ? 'on' : '') + '" onclick="VIEW=\'chk\';drawAdmin()">検討する項目（' + chk + '）</button></div>';
+  D.items.forEach(function (it) {
+    var st = itemStatus(it);
+    if (VIEW === 'chk' && st !== 'chk' && st !== 'free') return;
+    var tag = st === 'fix' ? '<span class="tag fix">確定</span>' : st === 'chk' ? '<span class="tag chk">検討</span>' : st === 'wait' ? '<span class="tag wait">回答待ち</span>' : '';
+    var cn = {};
+    D.stances.forEach(function (s) { cn[s] = 0; });
+    var rows = '';
+    D.members.forEach(function (n) {
+      var a = (D.answers[n] || {})[it.id];
+      if (!a) return;
+      if (a.stance) cn[a.stance] = (cn[a.stance] || 0) + 1;
+      if (!a.stance && !a.reason) return;
+      var v = a.stance === '賛成' ? 'v1' : a.stance === '直せば賛成' ? 'v2' : 'v3';
+      rows += '<div class="ans"><b>' + esc(n) + '</b>' + (a.stance ? '<span class="s ' + v + '">' + esc(a.stance) + '</span>' : '') + (a.reason ? '<p>' + esc(a.reason) + '</p>' : '') + '</div>';
+    });
+    h += '<section class="item"><h2>' + esc(it.title) + tag + '</h2><div class="in">';
+    if (it.mode !== 'free') h += '<div class="cnts">' + D.stances.map(function (s) { return '<span>' + esc(s) + ' ' + cn[s] + '</span>'; }).join('') + '</div>';
+    h += (rows || '<div class="note">まだ回答はありません。</div>') + '</div></section>';
+  });
+  $('main').innerHTML = h;
+}
+function copyUrl() {
+  var el = $('url');
+  el.select();
+  try { navigator.clipboard.writeText(el.value); } catch (e) { try { document.execCommand('copy'); } catch (e2) { /* 手で選ぶ */ } }
+}
+
+if (ADMIN) startAdmin(); else startAnswer();
+</script>
+</body>
+</html>
