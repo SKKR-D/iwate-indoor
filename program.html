@@ -151,12 +151,37 @@ ol.ind ol.ind{margin-top:1px}
 #mReport{display:none}
 body.st-staff #mReport{display:inline-block}
 .rs-svg{width:100%;height:auto;display:block}
-.ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.ph-band{font-weight:700;color:#fff;background:var(--deep);padding:3px 10px;margin:14px 0 8px;font-size:.92rem;letter-spacing:.1em}
+.ph-band:first-of-type{margin-top:0}
+.ph-ind{display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:center}
+.ph-list{margin:0}
+.ph-list div{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #ccd5ce;line-height:1.35}
+.ph-list dt{flex:0 0 3.6em;font-weight:700;color:var(--deep)}
+.ph-list dd{margin:0}
+.ph-list dd b{display:block}
+.ph-list dd small{font-size:.78rem;color:var(--muted)}
+.ph-list .win b{color:#c00012}
+.ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px}
 .ph-cell{margin:0}
-.ph-img{aspect-ratio:4/3;background:#eef1ee;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
+.ph-img{aspect-ratio:3/2;background:#f1f3f1;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
 .ph-img img{width:100%;height:100%;object-fit:contain;display:block}
 .ph-img span{font-size:.8rem;color:var(--muted)}
-.ph-cell figcaption{font-size:.82rem;font-weight:700;color:var(--deep);margin-top:4px;line-height:1.4}
+.ph-cell figcaption{font-size:.85rem;font-weight:700;margin-top:4px;line-height:1.4}
+.ph-cell figcaption span{display:inline-block;min-width:3.6em;color:var(--deep);margin-right:6px}
+.ph-cell.win figcaption{color:#c00012}
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.sc-grid .ph-img{aspect-ratio:16/9}
+.sc-grid .ph-img img{object-fit:cover}
+.sm-t{width:100%;border-collapse:collapse;font-size:.88rem}
+.sm-t th,.sm-t td{border:1px solid #b9c6bc;padding:5px 6px;text-align:center}
+.sm-t thead th{background:var(--soft);color:var(--deep)}
+.sm-t tbody th{text-align:left;background:#f7f9f7;white-space:nowrap;color:var(--deep)}
+.sm-t td small{display:block;font-size:.74rem;color:var(--muted)}
+.sm-total{margin:6px 0 0;font-size:.85rem;text-align:right}
+.sm-box{border:1px solid #b9c6bc;padding:8px 12px;min-height:180px;white-space:pre-wrap;line-height:1.75;font-size:.9rem}
+.sm-lines{padding-top:0;padding-bottom:0}
+.sm-lines i{display:block;height:28px;border-bottom:1px solid #c9d3cb}
+.sm-lines i:last-child{border-bottom:0}
 .tc-g{margin-top:12px}
 .tc-g h4{font-size:.72rem;font-weight:700;color:var(--gold);letter-spacing:.2em;border-bottom:1px solid var(--line);padding-bottom:2px;margin-bottom:2px}
 .tc-r{display:flex;align-items:baseline;gap:8px;padding:5px 0 5px 2px;font-size:.95rem}
@@ -295,9 +320,25 @@ table.prog2 td{padding:4px 5px;border:1px solid #d6ded8;vertical-align:top}
   .tc-r .n{font-size:10.5pt}
   .tc-foot{font-size:8.2pt;margin-top:8mm}
   .memo-l{height:243mm}
-  .ph-grid{gap:5mm 5mm}
+  .ph-band{font-size:10.5pt;padding:1.2mm 3mm;margin:5mm 0 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ph-band:first-of-type{margin-top:0}
+  .ph-ind{gap:5mm}
+  .ph-list div{padding:2mm 0;gap:3mm}
+  .ph-list dt{font-size:10pt}
+  .ph-list dd b{font-size:10.5pt}
+  .ph-list dd small{font-size:8.6pt}
+  .ph-grid{gap:4mm 5mm}
   .ph-img{border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .ph-cell figcaption{font-size:9pt;margin-top:1.2mm}
+  .ph-cell figcaption{font-size:9.6pt;margin-top:1.2mm}
+  .sc-grid{gap:2.5mm 5mm}
+  .sc-grid .ph-img{aspect-ratio:auto;height:47mm}
+  .sc-grid figcaption{margin-top:.8mm}
+  .sm-t{font-size:9.6pt}
+  .sm-t th,.sm-t td{padding:1.6mm 1.5mm}
+  .sm-t thead th,.sm-t tbody th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sm-total{font-size:9.4pt}
+  .sm-box{font-size:10pt;min-height:96mm;padding:3mm 4mm}
+  .sm-lines i{height:8.4mm}
   .prc-note+.memo-l{height:128mm}
   /* 余白を残しすぎないように、内容の決まっているページは行間を広げてページを埋める */
   .ofg{margin-bottom:2mm}
@@ -534,7 +575,7 @@ var TITLES = {
   'br-MT': '男子団体戦 組合せ', 'br-WT': '女子団体戦 組合せ', 'pr-MT': '男子団体戦 進行表', 'pr-WT': '女子団体戦 進行表',
   pairs: '個人戦 選手名簿', 'tm-MT': '男子団体戦 選手名簿', 'tm-WT': '女子団体戦 選手名簿', changes: '選手変更一覧', history: '栄光の記録',
   toc: '目次', memo: '練習割り当て・メモ', back: '裏表紙',
-  'rs-MT': '男子団体戦 結果', 'rs-WT': '女子団体戦 結果', photos: '入賞者の写真'
+  'rs-MT': '男子団体戦 結果', 'rs-WT': '女子団体戦 結果', photos: '入賞者の写真', scenes: '大会の様子', summary: '数字で見る大会・大会のまとめ'
 };
 var GAME_I = ['br-MI', 'pr-MI', 'br-WI', 'pr-WI'];
 var GAME_T = ['br-MT', 'pr-MT', 'br-WT', 'pr-WT'];
@@ -548,8 +589,9 @@ var ORDER = {
   full: ['cover', 'toc', 'officials'].concat(INFO, ['pairs'], GAME_I, ['tm-MT', 'tm-WT'], GAME_T, ['history', 'memo', 'back']),
   after: ['br-MI', 'br-WI', 'br-MT', 'br-WT', 'history', 'back'],
   staff: ['cover', 'toc', 'officials'].concat(INFO, ['pairs'], GAME_I, ['tm-MT', 'tm-WT'], GAME_T, ['changes', 'history', 'memo', 'back']),
-  /* 報告集（20ページ・中綴じ）：進行表を抜き、団体戦は結果（詳細）、メモのページは入賞者の写真 */
-  report: ['cover', 'toc', 'officials'].concat(INFO, ['pairs', 'br-MI', 'br-WI', 'tm-MT', 'tm-WT', 'rs-MT', 'rs-WT', 'history', 'photos', 'back'])
+  /* 報告集（20ページ・中綴じ）：進行表・競技上の注意・服装規定・カウンターの見方を抜く。大会の様子（写真８枚）、団体戦の結果（詳細）、
+     入賞者の写真（男女で２ページ）、栄光の記録、数字で見る大会・大会のまとめ */
+  report: ['cover', 'toc', 'officials', 'youkou', 'scenes', 'pairs', 'br-MI', 'br-WI', 'tm-MT', 'tm-WT', 'rs-MT', 'rs-WT', 'photos', 'history', 'summary', 'back']
 };
 /* 白紙（記入用）では選手変更一覧を出さない（非公開。冊子の事前印刷は白紙で行う） */
 function sectionsNow() {
@@ -577,7 +619,7 @@ function pg(id, title, body, sub) {
 /* ---- 見出しの英字（冊子の章見出しの上に小さく出す） ---- */
 var EN = { toc: 'CONTENTS', officials: 'OFFICIALS', youkou: 'TOURNAMENT OUTLINE', dress: 'DRESS CODE', counter: 'SCORE COUNTER', notes: 'RULES AND NOTES',
   br: 'DRAW', pr: 'ORDER OF PLAY', pairs: 'PLAYERS', tm: 'TEAM ROSTER', changes: 'CHANGES', history: 'HALL OF FAME', memo: 'PRACTICE / MEMO',
-  rs: 'RESULTS', photos: 'PHOTOGRAPHS' };
+  rs: 'RESULTS', photos: 'PHOTOGRAPHS', scenes: 'SCENES', summary: 'SUMMARY' };
 function enOf(id) { return EN[id] || EN[id.slice(0, 2)] || ''; }
 
 /* ---- 大会要項（２ページ） ---- */
@@ -708,10 +750,10 @@ function counterPage() {
 
 /* ---- 目次（ページ番号は描いたあとで入れる） ---- */
 var TOC_GROUPS = [
-  ['大会について', ['officials', 'youkou', 'notes', 'dress', 'counter']],
+  ['大会について', ['officials', 'youkou', 'notes', 'dress', 'counter', 'scenes']],
   ['個人戦', ['pairs', 'br-MI', 'pr-MI', 'br-WI', 'pr-WI']],
   ['団体戦', ['tm-MT', 'tm-WT', 'br-MT', 'pr-MT', 'br-WT', 'pr-WT', 'rs-MT', 'rs-WT']],
-  ['記録', ['history', 'memo', 'photos']]
+  ['記録', ['photos', 'history', 'memo', 'summary']]
 ];
 function tocPage() {
   var list = sectionsNow();
@@ -1197,6 +1239,8 @@ function makeSection(id) {
   if (id.indexOf('tm-') === 0) return teamsPage(c);
   if (id.indexOf('rs-') === 0) return teamResultPage(c);
   if (id === 'photos') return photosPage();
+  if (id === 'scenes') return scenesPage();
+  if (id === 'summary') return summaryPage();
   return '';
 }
 
@@ -1221,7 +1265,7 @@ function render() {
   var t = now.getHours() + ':' + ('0' + now.getMinutes()).slice(-2) + ' 時点。';
   var msg = STAGE === 'pre' ? '大会前の公開です（大会役員・選手名簿は ' + (P.from || '大会当日') + ' から）。'
     : STAGE === 'after' ? '大会は終了しました。結果と栄光の記録を載せています。'
-    : isReport() ? '報告集の表示です（役員用・20ページ）。進行表を抜き、団体戦は結果（詳細）、最後に入賞者の写真が入ります。'
+    : isReport() ? '報告集の表示です（役員用）。大会の様子・団体戦の結果（詳細）・入賞者の写真・数字で見る大会が入ります。'
     : (BLANK_MODE ? '白紙（記入用）の表示です。結果・選手変更は入りません。' : '結果入りの表示です（1分ごとに自動更新）。');
   document.getElementById('status').innerHTML = esc(msg + '　' + t + '「📥 全ページPDF」で、今の表示のまま全ページを1つのPDFにできます。') +
     (STAGE === 'staff' ? '　<b>役員・係員の表示</b>' : '　<a href="#" onclick="showLogin();return false">役員・係員の方</a>');
